@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Градиентный бустинг · интерактивная демонстрация</title>
+  <!-- Chart.js (легковесная визуализация) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+    }
+    body {
+      background: linear-gradient(145deg, #f6f9fc 0%, #e9f0f5 100%);
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .card {
+      max-width: 1200px;
+      width: 100%;
+      background: rgba(255,255,255,0.7);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-radius: 48px;
+      padding: 30px 30px 40px;
+      box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25), 0 0 0 1px rgba(255,255,255,0.5);
+      transition: all 0.2s ease;
+    }
+    h1 {
+      font-weight: 600;
+      font-size: 2.2rem;
+      letter-spacing: -0.02em;
+      margin: 0 0 6px 0;
+      color: #0b2b3d;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .subhead {
+      color: #2c4c5e;
+      font-size: 1rem;
+      font-weight: 400;
+      margin: 0 0 24px 0;
+      border-left: 4px solid #3b8cbf;
+      padding-left: 18px;
+      background: rgba(59, 140, 191, 0.06);
+      border-radius: 0 12px 12px 0;
+      line-height: 1.5;
+    }
+    .grid-2col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-bottom: 28px;
+    }
+    @media (max-width: 760px) {
+      .grid-2col {
+        grid-template-columns: 1fr;
+        gap: 28px;
+      }
+    }
+    .chart-panel {
+      background: white;
+      border-radius: 28px;
+      padding: 20px 18px 16px;
+      box-shadow: 0 8px 20px rgba(0,20,40,0.08);
+      transition: 0.2s;
+      border: 1px solid rgba(255,255,255,0.6);
+    }
+    .chart-panel h3 {
+      margin: 0 0 12px 0;
+      font-weight: 500;
+      font-size: 1.1rem;
+      color: #1a4052;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .chart-panel h3 small {
+      font-weight: 400;
+      font-size: 0.8rem;
+      color: #4b6f82;
+      background: #e6edf3;
+      padding: 0 12px;
+      border-radius: 30px;
+      line-height: 1.8;
+    }
+    .chart-container {
+      position: relative;
+      height: 200px;
+    }
+    .control-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px 16px;
+      background: rgba(255,255,255,0.5);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      border-radius: 60px;
+      padding: 12px 24px 12px 28px;
+      margin: 8px 0 10px 0;
+      border: 1px solid rgba(255,255,255,0.7);
+    }
+    .slider-block {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+      flex: 2 1 280px;
+    }
+    .slider-block label {
+      font-weight: 500;
+      color: #12384b;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .slider-block label span {
+      background: #1f4b61;
+      color: white;
+      border-radius: 40px;
+      padding: 0 12px;
+      font-size: 0.8rem;
+      line-height: 1.8;
+      min-width: 28px;
+      text-align: center;
+    }
+    input[type="range"] {
+      width: 180px;
+      height: 6px;
+      -webkit-appearance: none;
+      background: #cbdae4;
+      border-radius: 10px;
+      transition: 0.2s;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      background: #1f6f96;
+      border-radius: 20px;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0,40,70,0.3);
+      border: 2px solid white;
+      transition: 0.1s;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      background: #2a7fa8;
+    }
+    .btn-group {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .btn {
+      background: white;
+      border: none;
+      padding: 8px 20px;
+      border-radius: 40px;
+      font-weight: 500;
+      color: #12384b;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+      border: 1px solid #d3e0e9;
+      cursor: pointer;
+      transition: 0.15s;
+      font-size: 0.9rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-primary {
+      background: #1b5e7e;
+      border: 1px solid #1b5e7e;
+      color: white;
+      box-shadow: 0 4px 10px rgba(26, 86, 120, 0.2);
+    }
+    .btn-primary:hover {
+      background: #134b66;
+      transform: scale(0.97);
+    }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid #b6ccdb;
+    }
+    .btn-outline:hover {
+      background: #e3eef7;
+    }
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px 30px;
+      padding: 6px 4px 0 4px;
+      font-size: 0.9rem;
+      color: #1d4156;
+    }
+    .stats span {
+      background: rgba(255,255,255,0.6);
+      padding: 3px 14px 3px 12px;
+      border-radius: 30px;
+      border: 1px solid #dae6ef;
+      backdrop-filter: blur(2px);
+    }
+    .stats strong {
+      font-weight: 600;
+      color: #043544;
+    }
+    .footnote {
+      margin-top: 28px;
+      text-align: center;
+      font-size: 0.85rem;
+      color: #2b5b74;
+      opacity: 0.8;
+      border-top: 1px solid rgba(120, 160, 190, 0.2);
+      padding-top: 22px;
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+    .footnote code {
+      background: #d7e4ed;
+      padding: 0 10px;
+      border-radius: 30px;
+      font-size: 0.8rem;
+      color: #003153;
+    }
+    .badge {
+      background: #1d5b79;
+      color: white;
+      font-size: 0.7rem;
+      border-radius: 30px;
+      padding: 0 12px;
+      line-height: 1.8;
+      letter-spacing: 0.3px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <h1>
+    <span>🌱 Градиентный бустинг</span>
+    <span class="badge">пошаговая визуализация</span>
+  </h1>
+  <div class="subhead">
+    Адаптивный ансамбль: каждое новое дерево исправляет ошибки предыдущих · 
+    <span id="treeCounterDisplay">0</span> деревьев
+  </div>
+
+  <!-- 2 графика + управление -->
+  <div class="grid-2col">
+    <!-- Левый: данные + предсказания -->
+    <div class="chart-panel">
+      <h3>
+        <span>📈 Данные &amp; ансамбль</span>
+        <small>синий — истина, красный — предсказание</small>
+      </h3>
+      <div class="chart-container">
+        <canvas id="scatterChart" width="400" height="200"></canvas>
+      </div>
+    </div>
+    <!-- Правый: остатки (градиент) -->
+    <div class="chart-panel">
+      <h3>
+        <span>📉 Остатки (отрицательный градиент)</span>
+        <small>каждое дерево учится на них</small>
+      </h3>
+      <div class="chart-container">
+        <canvas id="residualChart" width="400" height="200"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Панель управления -->
+  <div class="control-bar">
+    <div class="slider-block">
+      <label>
+        🌳 Деревья
+        <span id="treeValueLabel">0</span>
+      </label>
+      <input type="range" id="treeSlider" min="0" max="20" value="0" step="1">
+    </div>
+    <div class="btn-group">
+      <button class="btn btn-primary" id="addTreeBtn">➕ Добавить дерево</button>
+      <button class="btn btn-outline" id="resetBtn">⟲ Сбросить</button>
+    </div>
+  </div>
+
+  <!-- Статистика -->
+  <div class="stats">
+    <span>📊 <strong id="mseDisplay">0.000</strong> · MSE</span>
+    <span>🧩 <strong id="treeCountDisplay">0</strong> деревьев</span>
+    <span>🎯 <strong id="learningRateDisplay">0.50</strong> · скорость обучения</span>
+  </div>
+
+  <div class="footnote">
+    <span>⚡ Каждое новое дерево <code>h(x)</code> приближает отрицательный градиент</span>
+    <span>🔁 <code>F(x) += lr · h(x)</code></span>
+    <span>🧮 синтетические данные с шумом</span>
+  </div>
+</div>
+
+<script>
+  (function() {
+    // ---- Данные: синус + шум (регрессия) ----
+    const N = 30;
+    const X = Array.from({ length: N }, (_, i) => i / (N - 1) * 6 - 3); // [-3, 3]
+    // истинная функция: sin(x) + 0.3 * cos(2x) + небольшой шум
+    const noise = (i) => (Math.sin(i * 1.7) * 0.08 + 0.04 * (i % 3 === 0 ? 1 : -1));
+    const yTrue = X.map((x, idx) => Math.sin(x) + 0.3 * Math.cos(2 * x) + noise(idx));
+    // добавим немного выбросов для реализма
+    yTrue[5] += 0.25;
+    yTrue[18] -= 0.2;
+
+    // ---- Состояние ----
+    let trees = [];                   // массив функций-деревьев (каждая принимает x, возвращает число)
+    let currentPrediction = Array(N).fill(0);
+    let residuals = [];              // отрицательный градиент (y - F) для текущего ансамбля
+    const learningRate = 0.50;       // фиксированная скорость обучения (gamma)
+
+    // ---- Инициализация деревьев (простые пни) ----
+    function createStump(splitIdx, leftVal, rightVal) {
+      return function(x) {
+        return x < X[splitIdx] ? leftVal : rightVal;
+      };
+    }
+
+    // ---- Функция для обучения одного дерева на остатках ----
+    function fitTreeOnResiduals(residualsArray) {
+      // Ищем лучший сплит (жадный перебор)
+      let bestSplit = 0;
+      let bestScore = Infinity;
+      
+      // Перебираем все возможные сплиты (между точками)
+      for (let i = 0; i < N - 1; i++) {
+        const splitVal = (X[i] + X[i+1]) / 2;
+        let leftVals = [], rightVals = [];
+        for (let j = 0; j < N; j++) {
+          if (X[j] < splitVal) leftVals.push(residualsArray[j]);
+          else rightVals.push(residualsArray[j]);
+        }
+        if (leftVals.length === 0 || rightVals.length === 0) continue;
+        const leftMean = leftVals.reduce((a,b) => a+b, 0) / leftVals.length;
+        const rightMean = rightVals.reduce((a,b) => a+b, 0) / rightVals.length;
+        // сумма квадратов отклонений
+        let score = 0;
+        for (let j = 0; j < N; j++) {
+          const pred = X[j] < splitVal ? leftMean : rightMean;
+          score += (residualsArray[j] - pred) ** 2;
+        }
+        if (score < bestScore) {
+          bestScore = score;
+          bestSplit = i;
+        }
+      }
+      // Лучший сплит
+      const splitIdx = bestSplit;
+      const splitVal = (X[splitIdx] + X[splitIdx+1]) / 2;
+      let leftVals = [], rightVals = [];
+      for (let j = 0; j < N; j++) {
+        if (X[j] < splitVal) leftVals.push(residualsArray[j]);
+        else rightVals.push(residualsArray[j]);
+      }
+      const leftMean = leftVals.length ? leftVals.reduce((a,b) => a+b, 0) / leftVals.length : 0;
+      const rightMean = rightVals.length ? rightVals.reduce((a,b) => a+b, 0) / rightVals.length : 0;
+      
+      // Создаём дерево (пень)
+      return createStump(splitIdx, leftMean, rightMean);
+    }
+
+    // ---- Пересчитать предсказания и остатки ----
+    function recomputeAll() {
+      // Обнуляем предсказания
+      currentPrediction = Array(N).fill(0);
+      // Суммируем все деревья с lr
+      for (let t = 0; t < trees.length; t++) {
+        const tree = trees[t];
+        for (let i = 0; i < N; i++) {
+          currentPrediction[i] += learningRate * tree(X[i]);
+        }
+      }
+      // Остатки = yTrue - prediction (отрицательный градиент)
+      residuals = yTrue.map((y, i) => y - currentPrediction[i]);
+    }
+
+    // ---- Добавить одно дерево (обучение на текущих остатках) ----
+    function addTree() {
+      if (trees.length >= 20) {
+        // ограничим для наглядности
+        return;
+      }
+      // Обучаем дерево на текущих остатках
+      const newTree = fitTreeOnResiduals(residuals);
+      trees.push(newTree);
+      
+      // Обновить предсказания и остатки
+      recomputeAll();
+      updateUI();
+    }
+
+    // ---- Сброс ----
+    function resetAll() {
+      trees = [];
+      currentPrediction = Array(N).fill(0);
+      residuals = yTrue.map(y => y); // изначально остатки = yTrue (F=0)
+      // Если нужно, можно пересчитать
+      recomputeAll(); // предсказания станут 0, residuals = yTrue
+      updateUI();
+    }
+
+    // ---- Обновить все UI элементы ----
+    function updateUI() {
+      const treeCount = trees.length;
+      document.getElementById('treeCounterDisplay').innerText = treeCount;
+      document.getElementById('treeValueLabel').innerText = treeCount;
+      document.getElementById('treeCountDisplay').innerText = treeCount;
+      
+      // MSE
+      let mse = 0;
+      for (let i = 0; i < N; i++) {
+        mse += (yTrue[i] - currentPrediction[i]) ** 2;
+      }
+      mse = mse / N;
+      document.getElementById('mseDisplay').innerText = mse.toFixed(4);
+      document.getElementById('learningRateDisplay').innerText = learningRate.toFixed(2);
+      
+      // Слайдер синхронизация
+      document.getElementById('treeSlider').value = treeCount;
+      
+      // Обновить графики
+      updateCharts();
+    }
+
+    // ---- Графики ----
+    let scatterChart, residualChart;
+
+    function initCharts() {
+      const ctx1 = document.getElementById('scatterChart').getContext('2d');
+      const ctx2 = document.getElementById('residualChart').getContext('2d');
+
+      // Данные для первого графика
+      scatterChart = new Chart(ctx1, {
+        type: 'scatter',
+        data: {
+          datasets: [
+            {
+              label: 'Истина (y)',
+              data: X.map((x, i) => ({ x, y: yTrue[i] })),
+              backgroundColor: '#1f6f96',
+              pointRadius: 5,
+              pointHoverRadius: 7,
+              showLine: false,
+              order: 1
+            },
+            {
+              label: 'Предсказание (F)',
+              data: X.map((x, i) => ({ x, y: currentPrediction[i] })),
+              backgroundColor: '#c44536',
+              borderColor: '#b33a2c',
+              pointRadius: 5,
+              pointHoverRadius: 7,
+              showLine: true,
+              borderWidth: 2.5,
+              tension: 0.2,
+              fill: false,
+              order: 0
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: true, labels: { usePointStyle: true, boxWidth: 8 } },
+            tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(3)}` } }
+          },
+          scales: {
+            x: { type: 'linear', position: 'bottom', grid: { color: 'rgba(0,0,0,0.04)' } },
+            y: { grid: { color: 'rgba(0,0,0,0.04)' } }
+          }
+        }
+      });
+
+      // Второй график: остатки
+      residualChart = new Chart(ctx2, {
+        type: 'scatter',
+        data: {
+          datasets: [
+            {
+              label: 'Остатки (y - F)',
+              data: X.map((x, i) => ({ x, y: residuals[i] })),
+              backgroundColor: '#2c7a5a',
+              pointRadius: 5,
+              pointHoverRadius: 7,
+              showLine: true,
+              borderColor: '#1d6a4a',
+              borderWidth: 1.8,
+              tension: 0.15,
+              fill: false
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: true, labels: { usePointStyle: true, boxWidth: 8 } },
+            tooltip: { callbacks: { label: (ctx) => `остаток: ${ctx.parsed.y.toFixed(3)}` } }
+          },
+          scales: {
+            x: { type: 'linear', position: 'bottom', grid: { color: 'rgba(0,0,0,0.04)' } },
+            y: { grid: { color: 'rgba(0,0,0,0.04)' } }
+          }
+        }
+      });
+    }
+
+    function updateCharts() {
+      if (!scatterChart || !residualChart) return;
+      
+      // Обновить предсказания в первом графике
+      scatterChart.data.datasets[1].data = X.map((x, i) => ({ x, y: currentPrediction[i] }));
+      scatterChart.update();
+
+      // Обновить остатки во втором графике
+      residualChart.data.datasets[0].data = X.map((x, i) => ({ x, y: residuals[i] }));
+      residualChart.update();
+    }
+
+    // ---- Инициализация и привязка событий ----
+    window.addEventListener('load', function() {
+      // Изначально деревьев нет, предсказания = 0, остатки = y
+      resetAll(); // устанавливает начальное состояние
+      
+      initCharts();
+      
+      // Слайдер
+      const slider = document.getElementById('treeSlider');
+      slider.addEventListener('input', function(e) {
+        const target = parseInt(e.target.value);
+        const current = trees.length;
+        if (target > current) {
+          // добавляем деревья
+          for (let i = current; i < target; i++) {
+            if (trees.length >= 20) break;
+            addTree();
+          }
+        } else if (target < current) {
+          // удаляем деревья (сброс и перестройка)
+          // сохраняем только target деревьев
+          trees = trees.slice(0, target);
+          recomputeAll();
+          updateUI();
+        }
+        // синхронизация
+        document.getElementById('treeValueLabel').innerText = trees.length;
+        document.getElementById('treeCounterDisplay').innerText = trees.length;
+      });
+
+      // Кнопка добавить дерево
+      document.getElementById('addTreeBtn').addEventListener('click', function() {
+        if (trees.length < 20) {
+          addTree();
+          // слайдер синхронизация
+          document.getElementById('treeSlider').value = trees.length;
+        }
+      });
+
+      // Кнопка сброса
+      document.getElementById('resetBtn').addEventListener('click', function() {
+        resetAll();
+        document.getElementById('treeSlider').value = 0;
+        updateUI();
+      });
+
+      // начальный апдейт
+      updateUI();
+    });
+
+    // дополнительная синхронизация
+    window.addTree = addTree;
+    window.resetAll = resetAll;
+  })();
+</script>
+
+</body>
+</html>
